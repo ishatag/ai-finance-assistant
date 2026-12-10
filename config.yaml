@@ -1,0 +1,27 @@
+# Non-secret settings. Secrets (API keys) live in .env, never here.
+
+app:
+  name: AI Finance Assistant
+
+llm:
+  provider: openai
+  model: gpt-4o-mini
+  temperature: 0.2        # low = more factual, which suits finance
+
+# Used from later phases
+embeddings:
+  model: text-embedding-3-small
+
+rag:
+  collection_name: finance_kb
+  persist_dir: ./chroma_db
+  chunk_size: 800
+  chunk_overlap: 100
+  top_k: 4
+
+market_data:
+  primary: yfinance
+  fallback: alpha_vantage
+  cache_ttl_seconds: 300
+  max_retries: 3
+  timeout_seconds: 10

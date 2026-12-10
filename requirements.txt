@@ -1,0 +1,9 @@
+# Phase 0: just enough to load config and call the LLM.
+# Later phases will add: langgraph, chromadb, langchain-chroma, yfinance,
+# streamlit, plotly, pandas.
+
+langchain-core>=0.3
+langchain-openai>=0.3
+python-dotenv>=1.0
+pyyaml>=6.0
+pytest>=8.0
