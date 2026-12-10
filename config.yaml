@@ -23,5 +23,6 @@ market_data:
   primary: yfinance
   fallback: alpha_vantage
   cache_ttl_seconds: 300
-  max_retries: 3
+  max_retries: 3                 # extra attempts after the first try
+  retry_base_delay_seconds: 0.5  # waits 0.5s, 1s, 2s between tries
   timeout_seconds: 10

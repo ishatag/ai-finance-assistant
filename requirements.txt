@@ -1,9 +1,10 @@
-# Phase 0: just enough to load config and call the LLM.
-# Later phases will add: langgraph, chromadb, langchain-chroma, yfinance,
-# streamlit, plotly, pandas.
+# Phases 0-1. Later phases will add: langgraph, chromadb, langchain-chroma,
+# streamlit, plotly.
 
 langchain-core>=0.3
 langchain-openai>=0.3
 python-dotenv>=1.0
 pyyaml>=6.0
 pytest>=8.0
+yfinance>=0.2.50
+requests>=2.31
