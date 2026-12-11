@@ -11,6 +11,7 @@ import argparse
 import sys
 
 from src.core.portfolio import PortfolioError, PortfolioStore, load_portfolio
+from src.utils.logs import quiet_third_party_logs
 from src.workflow.assistant import build_assistant
 
 
@@ -18,6 +19,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--portfolio", help="a .json or .csv file of your holdings (symbol, shares, cost_basis_per_share)")
     args = parser.parse_args(argv)
+    quiet_third_party_logs()
 
     store = PortfolioStore()
     if args.portfolio:

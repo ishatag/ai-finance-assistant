@@ -8,9 +8,9 @@ The portfolio is the one piece of state the assistant holds: `assistant.portfoli
 fills it; the portfolio agent reads it.
 """
 
+from src.core.guardrails import check_input, strip_advice
 from src.core.portfolio import PortfolioStore
 from src.workflow.agents import build_agents, make_agent_fn
-from src.workflow.graph import build_graph
 from src.workflow.router import LLMRouter, Router
 from src.workflow.synthesizer import FinalAnswer
 
@@ -28,8 +28,18 @@ class FinanceAssistant:
             section = {"agent": "none", "label": "", "text": EMPTY_MESSAGE, "sources": [],
                        "grounded": False, "status": "ok"}
             return FinalAnswer(sections=[section], routed_to=[])
+        verdict = check_input(question)
+        if not verdict.allowed:  # blocked before any model or tool sees the text
+            section = {"agent": "guardrail", "label": "Safety check", "text": verdict.message, "sources": [],
+                       "grounded": False, "status": "ok"}
+            return FinalAnswer(sections=[section], routed_to=[])
         state = self._graph.invoke({"question": question, "history": history or []})
-        return FinalAnswer.from_dict(state["final"])
+        answer = FinalAnswer.from_dict(state["final"])
+        for section in answer.sections:  # the last line of defence, whatever an agent wrote
+            section["text"], _ = strip_advice(section["text"])
+        if verdict.notice and answer.sections:
+            answer.sections[0]["text"] = f"{verdict.notice}\n\n{answer.sections[0]['text']}"
+        return answer
 
 
 def build_production_agents(llm, knowledge_base, portfolio_store: PortfolioStore) -> dict:
@@ -60,6 +70,8 @@ def build_production_agents(llm, knowledge_base, portfolio_store: PortfolioStore
 def build_assistant(router: Router | None = None, agents: dict | None = None,
                     portfolio_store: PortfolioStore | None = None) -> FinanceAssistant:
     """Production wiring. Tests pass their own fake router/agents instead."""
+    from src.workflow.graph import build_graph  # imported here so the rest of the file needs no LangGraph
+
     store = portfolio_store or PortfolioStore()
     if router is None or agents is None:
         from src.core.llm import get_llm

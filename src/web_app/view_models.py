@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Callable
 
+from src.core.guardrails import redact_sensitive
 from src.core.portfolio import (Holding, PortfolioAnalysis, PortfolioError, analyze_portfolio,
                                 parse_holdings)
 from src.workflow.synthesizer import FinalAnswer
@@ -80,7 +81,7 @@ def history_for_assistant(messages: list[dict], max_messages: int = 12) -> list[
     out = []
     for m in messages[-max_messages:]:
         if m["role"] == "user":
-            out.append({"role": "user", "content": m["content"]})
+            out.append({"role": "user", "content": redact_sensitive(m["content"])})
         else:
             out.append({"role": "assistant", "content": m.get("plain", "")})
     return out

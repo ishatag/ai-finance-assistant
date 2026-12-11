@@ -20,11 +20,13 @@ import streamlit as st  # noqa: E402
 from dotenv import load_dotenv  # noqa: E402
 
 from src.core.guardrails import DISCLAIMER  # noqa: E402
+from src.utils.logs import quiet_third_party_logs  # noqa: E402
 from src.web_app import chat_tab, market_tab, portfolio_tab, session, sidebar  # noqa: E402
 
 
 def main() -> None:
     load_dotenv(ROOT / ".env")  # before the sidebar checks which keys are set
+    quiet_third_party_logs()
     st.set_page_config(page_title="AI Finance Assistant", page_icon="📈", layout="wide")
     st.title("AI Finance Assistant")
     st.info(DISCLAIMER)

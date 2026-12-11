@@ -25,7 +25,10 @@ def _render_view(view: dict) -> None:
         else:
             st.markdown(section["text"])
         if section["sources"]:
-            with st.expander(f"Sources ({len(section['sources'])})"):
+            count = len(section["sources"])
+            with st.expander(f"Sources ({count} {'article' if count == 1 else 'articles'})"):
+                st.caption("Numbers like [1] in the answer point to passages from these sources; "
+                           "several passages can come from one article.")
                 for src in section["sources"]:
                     title = escape_dollars(src["title"]).replace("[", "(").replace("]", ")")
                     st.markdown(f"- [{title}]({src['url']}) ({src['name']})" if src["url"] else f"- {title} ({src['name']})")

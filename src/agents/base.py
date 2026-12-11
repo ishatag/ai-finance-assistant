@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
+from src.core.guardrails import strip_advice, unsupported_numbers
+
 EXPLAIN_RULES = """Rules you must follow:
 1. Use ONLY the FACTS below. Do not add numbers, prices, dates or claims that are not in the FACTS.
    Copy numbers exactly as written.
@@ -43,7 +45,13 @@ def explain_facts(llm, role: str, question: str, facts: str, fallback: str) -> s
         text = str(getattr(reply, "content", reply)).strip()
     except Exception:  # noqa: BLE001  never leak raw errors or keys
         return fallback
-    return text or fallback
+    if not text:
+        return fallback
+    # Code-level checks on what the model wrote. The prompt asked for these; here we verify them.
+    if unsupported_numbers(text, facts, question):
+        return fallback  # the model introduced a number that is not in the facts: show the facts instead
+    clean, _ = strip_advice(text)
+    return clean
 
 
 _CITATION = re.compile(r"\[(\d+)\]")

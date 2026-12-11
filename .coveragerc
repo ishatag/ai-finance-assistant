@@ -1,0 +1,17 @@
+[run]
+source = src
+omit =
+    # One-off command-line helpers for building the knowledge base and checkpoints. They are run
+    # by hand and print output; the logic they call is covered by the tests of the modules below.
+    src/core/hello_llm.py
+    src/data/demo_quotes.py
+    src/rag/demo_search.py
+    src/rag/build_index.py
+    src/rag/validate_articles.py
+    src/rag/fetch_articles.py
+    src/agents/ask.py
+
+[report]
+exclude_lines =
+    pragma: no cover
+    if __name__ == .__main__.:
