@@ -38,3 +38,16 @@ market_data:
   max_retries: 3                 # extra attempts after the first try
   retry_base_delay_seconds: 0.5  # waits 0.5s, 1s, 2s between tries
   timeout_seconds: 10
+
+# Phase 5
+goal_planning:
+  scenario_rates_pct: [3, 5, 7]   # example yearly returns shown when the user gives none (illustrations only)
+
+news:
+  provider: tavily
+  topic: news
+  max_results: 5
+  days: 7                         # how far back to look
+  cache_ttl_seconds: 900          # same search within 15 minutes is served from memory (saves credits)
+  timeout_seconds: 10
+  max_retries: 2

@@ -3,9 +3,13 @@
 Memory design: the graph itself is stateless. The caller (command line now, Streamlit later) keeps
 the chat history and passes it in on every turn. That is simple, easy to test, and one chat never
 leaks into another.
+
+The portfolio is the one piece of state the assistant holds: `assistant.portfolio_store`. The UI
+fills it; the portfolio agent reads it.
 """
 
-from src.workflow.agents import build_agents
+from src.core.portfolio import PortfolioStore
+from src.workflow.agents import build_agents, make_agent_fn
 from src.workflow.graph import build_graph
 from src.workflow.router import LLMRouter, Router
 from src.workflow.synthesizer import FinalAnswer
@@ -14,8 +18,9 @@ EMPTY_MESSAGE = "Please type a finance question, for example: What is an ETF?"
 
 
 class FinanceAssistant:
-    def __init__(self, graph):
+    def __init__(self, graph, portfolio_store: PortfolioStore | None = None):
         self._graph = graph
+        self.portfolio_store = portfolio_store or PortfolioStore()
 
     def ask(self, question: str, history: list[dict] | None = None) -> FinalAnswer:
         question = (question or "").strip()
@@ -27,14 +32,40 @@ class FinanceAssistant:
         return FinalAnswer.from_dict(state["final"])
 
 
-def build_assistant(router: Router | None = None, agents: dict | None = None) -> FinanceAssistant:
+def build_production_agents(llm, knowledge_base, portfolio_store: PortfolioStore) -> dict:
+    """Wire all six agents with real services (OpenAI, Chroma, yfinance, Tavily)."""
+    from src.agents.finance_qa import FinanceQAAgent
+    from src.agents.goal_planning import GoalPlanningAgent, LLMGoalExtractor
+    from src.agents.market_analysis import LLMTickerExtractor, MarketAnalysisAgent
+    from src.agents.news_synthesizer import NewsSynthesizerAgent
+    from src.agents.portfolio_analysis import PortfolioAnalysisAgent
+    from src.core.config import load_config
+    from src.data.market_data import safe_get_quote
+    from src.data.news import build_news_client
+
+    config = load_config()
+    extra = {
+        "goal_planning": make_agent_fn("goal_planning", GoalPlanningAgent(
+            LLMGoalExtractor(llm), llm, config.get("goal_planning", {}).get("scenario_rates_pct"))),
+        "market_analysis": make_agent_fn("market_analysis", MarketAnalysisAgent(
+            LLMTickerExtractor(llm), llm, safe_get_quote)),
+        "portfolio_analysis": make_agent_fn("portfolio_analysis", PortfolioAnalysisAgent(
+            portfolio_store, llm, safe_get_quote)),
+        "news_synthesizer": make_agent_fn("news_synthesizer", NewsSynthesizerAgent(
+            build_news_client(config), llm)),
+    }
+    return build_agents(FinanceQAAgent(knowledge_base, llm), extra)
+
+
+def build_assistant(router: Router | None = None, agents: dict | None = None,
+                    portfolio_store: PortfolioStore | None = None) -> FinanceAssistant:
     """Production wiring. Tests pass their own fake router/agents instead."""
+    store = portfolio_store or PortfolioStore()
     if router is None or agents is None:
-        from src.agents.finance_qa import FinanceQAAgent
         from src.core.llm import get_llm
         from src.rag.factory import get_knowledge_base
 
         llm = get_llm()
         router = router or LLMRouter(llm)
-        agents = agents or build_agents(FinanceQAAgent(get_knowledge_base(), llm))
-    return FinanceAssistant(build_graph(router, agents))
+        agents = agents or build_production_agents(llm, get_knowledge_base(), store)
+    return FinanceAssistant(build_graph(router, agents), store)

@@ -1,0 +1,6 @@
+[
+  {"symbol": "AAPL", "shares": 10, "cost_basis_per_share": 150.00},
+  {"symbol": "MSFT", "shares": 5, "cost_basis_per_share": 280.00},
+  {"symbol": "VTI", "shares": 20, "cost_basis_per_share": 210.00},
+  {"symbol": "BND", "shares": 15}
+]

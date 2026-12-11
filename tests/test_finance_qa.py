@@ -122,3 +122,21 @@ def test_cited_sources_dedupes_chunks_of_same_article():
 def test_system_prompt_forbids_advice():
     assert "do not advise" in SYSTEM_PROMPT
     assert "Never tell the user what to buy, sell or hold" in SYSTEM_PROMPT
+
+
+def test_model_refusal_drops_sources_and_is_not_grounded(kb):
+    result = FinanceQAAgent(kb, FakeLLM("I don't have a source for that.")).answer("what is an ETF")
+    assert result.answer == NO_SOURCE_MESSAGE
+    assert result.grounded is False and result.sources == []
+
+
+def test_curly_apostrophe_refusal_is_also_detected(kb):
+    result = FinanceQAAgent(kb, FakeLLM("I don’t have a source for that.")).answer("what is an ETF")
+    assert result.grounded is False and result.sources == []
+
+
+def test_partial_answer_that_mentions_a_gap_keeps_its_sources(kb):
+    long_reply = ("An ETF holds a basket of investments and trades on an exchange [1]. " * 3
+                  + "I don't have a source for the fund's fees.")
+    result = FinanceQAAgent(kb, FakeLLM(long_reply)).answer("what is an ETF")
+    assert result.grounded is True and result.sources

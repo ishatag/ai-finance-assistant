@@ -1,18 +1,34 @@
 """Phase 4 checkpoint: chat with the whole workflow in the terminal.
 
     python -m src.workflow.chat
+    python -m src.workflow.chat --portfolio portfolio.sample.json
 
 Type a question; type  quit  to leave. The line "[routed to: ...]" shows which agents the router
 picked, which is the easiest way to see the router working.
 """
 
+import argparse
 import sys
 
+from src.core.portfolio import PortfolioError, PortfolioStore, load_portfolio
 from src.workflow.assistant import build_assistant
 
 
-def main() -> int:
-    assistant = build_assistant()
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--portfolio", help="a .json or .csv file of your holdings (symbol, shares, cost_basis_per_share)")
+    args = parser.parse_args(argv)
+
+    store = PortfolioStore()
+    if args.portfolio:
+        try:
+            store.set(load_portfolio(args.portfolio))
+        except PortfolioError as exc:
+            print(f"Could not load the portfolio: {exc}")
+            return 1
+        print(f"Loaded {len(store.get())} holding(s) from {args.portfolio}.")
+
+    assistant = build_assistant(portfolio_store=store)
     history: list[dict] = []
     print("AI Finance Assistant (education, not advice). Type 'quit' to exit.\n")
     while True:

@@ -66,6 +66,9 @@ class QAResult:
 
 
 _CITATION = re.compile(r"\[(\d+)\]")
+# The prompt tells the model to say "I don't have a source for that." when the passages lack the answer.
+_REFUSAL = re.compile(r"i (?:do not|don['\u2019]t) have a source", re.IGNORECASE)
+_SHORT_REFUSAL_CHARS = 160  # a long answer that merely mentions a gap is a partial answer, not a refusal
 
 
 def cited_sources(answer: str, hits: list[Hit]) -> list[dict]:
@@ -109,6 +112,10 @@ class FinanceQAAgent:
             )
 
         text = str(getattr(reply, "content", reply)).strip()
+        if _REFUSAL.search(text) and len(text) < _SHORT_REFUSAL_CHARS:
+            # The model looked at the passages and found no answer. Showing those passages as
+            # "sources" would be misleading, so treat it exactly like the no-passages case.
+            return QAResult(answer=NO_SOURCE_MESSAGE, grounded=False, top_score=hits[0].score)
         return QAResult(
             answer=text,
             sources=cited_sources(text, hits),
