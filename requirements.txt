@@ -1,5 +1,4 @@
-# Phases 0-1. Later phases will add: langgraph, chromadb, langchain-chroma,
-# streamlit, plotly.
+# Phases 0-2. Later phases will add: langgraph, streamlit, plotly.
 
 langchain-core>=0.3
 langchain-openai>=0.3
@@ -8,3 +7,8 @@ pyyaml>=6.0
 pytest>=8.0
 yfinance>=0.2.50
 requests>=2.31
+chromadb>=0.5
+
+# Knowledge-base collection helper (src/rag/fetch_articles.py)
+trafilatura>=1.12
+beautifulsoup4>=4.12

@@ -8,16 +8,28 @@ llm:
   model: gpt-4o-mini
   temperature: 0.2        # low = more factual, which suits finance
 
-# Used from later phases
+# Used to build the knowledge base search index (phase 2)
 embeddings:
   model: text-embedding-3-small
 
 rag:
-  collection_name: finance_kb
+  articles_dir: ./knowledge_base/articles
   persist_dir: ./chroma_db
-  chunk_size: 800
-  chunk_overlap: 100
-  top_k: 4
+  collection_name: finance_kb
+  chunk_size: 800            # max characters per chunk
+  chunk_overlap: 100         # characters repeated between neighbouring chunks
+  top_k: 4                   # passages returned per search
+  min_score: 0.25            # below this similarity, treat the result as "no relevant source". Tune it!
+  min_article_words: 100     # shorter files are rejected as incomplete
+  target_articles: [50, 100] # assignment target
+  categories:
+    - investing_basics
+    - risk_and_diversification
+    - retirement_accounts
+    - taxes
+    - markets_and_trading
+    - planning_and_goals
+    - economy_and_inflation
 
 market_data:
   primary: yfinance
