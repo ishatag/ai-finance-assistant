@@ -5,7 +5,7 @@ Build an assistant that teaches personal finance to beginners. It must be useful
 it does not know, and safe: education only, never personalised advice.
 
 **In scope:** six specialist agents, a LangGraph router, RAG with source attribution, live market data
-with failure handling, a Streamlit UI, guardrails, tests.
+with failure handling, a Streamlit UI, guardrails, tests, and an optional MCP server.
 **Out of scope:** trading, user accounts, persistent storage of portfolios, regulated advice.
 
 ## 2. Architecture
@@ -39,8 +39,8 @@ Layers, top to bottom:
 | Real-time data, cache, rate limits, failures | `src/data/`, `src/utils/` |
 | Streamlit multi-tab UI with charts | `src/web_app/` |
 | Guardrails and disclaimers | `src/core/guardrails.py` |
-| Tests, 80%+ coverage | `tests/`, `.coveragerc` (282 tests, 91% at last run) |
-| MCP server (optional) | Not implemented |
+| Tests, 80%+ coverage | `tests/`, `.coveragerc` (322 tests, 90% at last run) |
+| MCP server (optional) | `src/mcp_server/` (7 tools, 1 resource, 1 prompt; stdio) |
 
 ## 4. Key design decisions
 
@@ -58,6 +58,7 @@ Layers, top to bottom:
 | **Cache + retry + fallback provider; never raise into the UI** | Free data sources fail often | More moving parts to test |
 | **View-model layer without Streamlit** | UI logic is unit-testable | One extra layer |
 | **Guardrails in code, not only prompts** | A prompt is a request; code is a check | Pattern matching can be evaded |
+| **MCP server as a thin layer over `tools.py`** | The tools reuse the app's code, so both doors give the same answers; tool logic is testable without the MCP library | Another entry point to keep safe: it applies the same input guardrails and never raises |
 
 ## 5. Component notes
 
@@ -65,6 +66,12 @@ Layers, top to bottom:
 date). Validation rejects missing fields, short articles and duplicate sources. The index rebuild is
 idempotent. Retrieval can be filtered by category, which is how Tax Education limits itself to tax and
 retirement material. Each answer lists the articles it actually cited.
+
+**MCP server.** `src/mcp_server/tools.py` holds seven plain functions (quote, history, portfolio, goal
+plan, knowledge search, categories, news); `server.py` registers them for any MCP client over stdio. It
+runs on the 1.x and 2.x releases of the `mcp` package. Wrappers hide the test-only parameters from clients.
+Free-text tools use `check_input`, so a blocked question never reaches the knowledge base. Keys come from
+`.env`, never from the client config. It has no authentication, so it is for local use.
 
 **Market data.** `safe_get_quote` never raises. Order: cache (5 min) then yfinance with retries (0.5 s,
 1 s, 2 s backoff) then Alpha Vantage if a key exists. Error messages carry the exception type only, never
@@ -90,6 +97,7 @@ them, and the answer links the articles.
 | Invented numbers | Compare every number with the gathered facts | Rounded or derived numbers fall back to facts |
 | Advice or promises | Sentence removal; advice-request notice | Subtle advice that avoids the patterns |
 | Key leakage | `.env` git-ignored; sidebar shows set/not set only; generic error messages | Misconfiguration by the user |
+| Unauthenticated MCP tools | Local stdio only; same input guardrails; no tool takes actions or moves money | Not safe to expose over a network without auth |
 | Cost abuse on a public deployment | Not deployed; recommend a spending cap and restricted access | Applies if hosted |
 
 ## 7. Testing strategy
@@ -98,7 +106,7 @@ them, and the answer links the articles.
 - Integration tests for the graph (with LangGraph) and the real Streamlit app (`AppTest`).
 - Real-service behaviour (OpenAI, Chroma, yfinance, Tavily) was checked by hand through the command-line
   checkpoints and the UI, not by automated tests.
-- Coverage is measured with `pytest --cov=src`. Last run: 282 tests, 91% line coverage. One-off command-line
+- Coverage is measured with `pytest --cov=src`. Last run: 322 tests, 90% line coverage. One-off command-line
   scripts are excluded in `.coveragerc`. Lowest areas: `portfolio_tab.py` (53%), production wiring in
   `assistant.py` (58%) and `factory.py` / `llm.py` (0%, they need real services).
 
@@ -110,7 +118,7 @@ them, and the answer links the articles.
 
 ## 9. Future work
 1. Evaluation set: 50 questions with expected agent and source, tracked over time.
-2. Optional MCP server exposing quotes, calculators and knowledge-base search as tools.
+2. MCP server: add authentication and a remote (HTTP) transport before exposing it beyond a local machine.
 3. More articles, especially tax filing; scheduled freshness review.
 4. A moderation model as a second guardrail layer.
 5. Streaming answers; deployment with authentication and a spending cap.
@@ -119,7 +127,7 @@ them, and the answer links the articles.
 
 | Area (weight) | Evidence | Gap |
 |---|---|---|
-| Technical (40) | Six agents, LangGraph fan-out, RAG with attribution, resilient data layer | MCP server not built |
+| Technical (40) | Six agents, LangGraph fan-out, RAG with attribution, resilient data layer | MCP server is local-only, with no authentication |
 | UX (25) | Three tabs, charts, example questions, setup panel, clear errors | Layout checked on one machine and browser |
 | Domain (20) | Education framing, disclaimers, grounded answers, concentration and goal tools | Thin tax coverage |
 | Code quality and docs (15) | Layered modules, tests, README, this document | Lower coverage in the Portfolio tab and production wiring; real-service paths checked by hand only |

@@ -84,6 +84,40 @@ are present (never their values).
 - **Terminal:** `python -m src.workflow.chat --portfolio portfolio.sample.json` shows which agents the
   router picked for each question.
 
+### MCP server (optional)
+
+The same tools are also offered over **MCP (Model Context Protocol)**, so other AI apps such as Claude
+Desktop can call them without touching this code. The app itself does not need it.
+
+| Tool | What it does |
+|---|---|
+| `get_quote`, `get_price_history` | live price and daily closes (cached, retried, with a backup source) |
+| `analyze_portfolio` | value, weights, gains and concentration flags for holdings you pass in |
+| `plan_goal` | compound-growth projections (monthly amount needed, future value, years to goal) |
+| `search_knowledge`, `list_categories` | search the 67 articles; every passage carries its source link |
+| `get_news` | recent headlines with links (needs `TAVILY_API_KEY`) |
+
+It also offers a `finance://disclaimer` resource and an `explain_to_beginner` prompt. Every tool reuses the
+app's own code, passes free text through the same input guardrails, never raises, and returns the
+education-not-advice disclaimer.
+
+To connect Claude Desktop, add this to its MCP config (Settings > Developer > Edit config), using your own
+folder path, then restart Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "ai-finance-assistant": {
+      "command": "C:\\path\\to\\ai_finance_assistant\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "src.mcp_server.server"],
+      "env": { "PYTHONPATH": "C:\\path\\to\\ai_finance_assistant" }
+    }
+  }
+}
+```
+
+API keys are read from the project's `.env`; never put them in this config file.
+
 ### Adding knowledge
 
 Articles are Markdown files with front matter (see `knowledge_base/ARTICLE_TEMPLATE.md`) in
@@ -125,7 +159,7 @@ pytest                                     # all tests, no network or API cost
 pytest --cov=src --cov-report=term-missing # with coverage
 ```
 
-At the last run: 282 tests passed with 91% line coverage (target was 80%+). Tests use fake models,
+At the last run: 322 tests passed with 90% line coverage (target was 80%+). Tests use fake models,
 fake markets and an in-memory vector store, so they are fast and free. The least-covered areas are the
 Portfolio tab's upload and chart wiring and the production wiring in `assistant.py` and `factory.py`,
 which need real services.
@@ -141,6 +175,7 @@ src/
   rag/        chunking, embeddings, Chroma store, retriever, article tools
   workflow/   LangGraph router, parallel fan-out, synthesizer, assistant
   web_app/    Streamlit app: view-models (testable), charts, tabs
+  mcp_server/ optional MCP server: the tools above, offered to other AI apps
   utils/      cache, retry, logging
 tests/        pytest suite
 knowledge_base/  articles + sources.csv (every source and licence)
@@ -155,7 +190,7 @@ config.yaml   non-secret settings
   polite "no source" answer.
 - Follow-up questions rely on the router rewriting them using recent chat history.
 - Guardrails are pattern-based, and there is no automated answer-quality evaluation set yet.
-- The optional MCP server is not implemented.
+- The MCP server has no authentication and is meant for local use over stdio, not for hosting on the internet.
 - Market data from free sources can be delayed or unavailable.
 
 ## Sources and licensing

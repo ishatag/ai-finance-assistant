@@ -1,4 +1,4 @@
-# Phases 0-6.
+# Phases 0-9.
 
 langchain-core>=0.3
 langchain-openai>=0.3
@@ -17,3 +17,6 @@ pandas>=2.0
 # Knowledge-base collection helper (src/rag/fetch_articles.py)
 trafilatura>=1.12
 beautifulsoup4>=4.12
+
+# Optional MCP server (src/mcp_server); works with mcp 1.x and 2.x
+mcp>=1.9
