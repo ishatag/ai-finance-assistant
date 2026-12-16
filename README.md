@@ -1,48 +1,166 @@
 # AI Finance Assistant
 
-A multi-agent assistant that teaches financial concepts, using retrieval over a
-curated knowledge base and live market data. It provides education, not financial advice.
+A multi-agent assistant that teaches personal-finance concepts. It answers from a curated,
+source-attributed knowledge base, pulls live market data, analyses a portfolio, plans savings goals
+and summarises recent news. **It provides education, not financial, tax or legal advice.**
 
-## Setup (Windows PowerShell, Python 3.12)
+![Architecture](docs/architecture.png)
+
+## What it does
+
+| Agent | What it is for | Where the facts come from |
+|---|---|---|
+| Finance Q&A | Explains investing concepts | RAG over 67 original, source-linked articles (Chroma) |
+| Tax Education | Explains tax basics and retirement accounts | Same knowledge base, tax categories only |
+| Market Analysis | Explains a stock or index quote | yfinance (Alpha Vantage as backup) |
+| Portfolio Analysis | Value, allocation, concentration warnings | Your holdings plus live prices |
+| Goal Planning | "How much per month to reach $X?" | Python calculators (no LLM maths) |
+| News Synthesizer | Summarises recent headlines with links | Tavily search |
+
+A **router** (LangGraph) reads each question and the recent chat, picks one to three agents, runs
+them in parallel and stacks their answers into one response with sources and a disclaimer.
+
+Three ideas run through the whole project:
+
+1. **Grounding.** Answers come only from retrieved articles or tool output. With no good source the
+   assistant says so instead of guessing.
+2. **Python facts, LLM explains.** Prices, totals and projections are computed in code. The model
+   only explains them, and a check rejects any number it adds.
+3. **Education, not advice.** Disclaimers and advice filters are enforced in code, not just in prompts.
+
+## Screenshots
+
+| Chat | Portfolio | Market overview |
+|---|---|---|
+| ![Chat](docs/screenshots/chat.png) | ![Portfolio](docs/screenshots/portfolio.png) | ![Market](docs/screenshots/market.png) |
+
+## Quick start
+
+Requires Python 3.12 (Chroma does not yet support newer versions).
 
 ```powershell
+# Windows PowerShell
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-copy .env.example .env      # then put your OPENAI_API_KEY in .env
+copy .env.example .env      # then edit .env and add your keys
 ```
 
-## Check that it works
+```bash
+# macOS / Linux
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+| Key in `.env` | Needed for | Required? |
+|---|---|---|
+| `OPENAI_API_KEY` | Chat, router, embeddings | Yes |
+| `TAVILY_API_KEY` | News agent | Optional (news is off without it) |
+| `ALPHA_VANTAGE_API_KEY` | Backup price source | Optional |
+
+Never commit `.env`. It is git-ignored.
+
+Build the search index once, then start the app:
 
 ```powershell
-python -m src.core.hello_llm
-python -m src.data.demo_quotes AAPL MSFT ZZZZZ
-pytest
+python -m src.rag.validate_articles      # check the articles (free)
+python -m src.rag.build_index            # embed and index them (a few cents)
+python -m streamlit run src/web_app/app.py
 ```
 
-## Knowledge base (RAG)
+Open http://localhost:8501. The sidebar has example questions and a Setup panel that shows which keys
+are present (never their values).
 
-See `knowledge_base/README.md` for how to collect articles.
+## Using it
+
+- **Chat tab:** ask anything. The answer shows which agents responded, the text, the sources and the
+  disclaimer. Follow-up questions work ("and how is that different from a mutual fund?").
+- **Portfolio tab:** type holdings, upload a CSV/JSON (`portfolio.sample.json` shows the format) or
+  click *Load sample portfolio*, then *Analyze*. You get totals, allocation and gain/loss charts and
+  teaching flags such as "one holding is over 25% of the portfolio". Then ask in Chat: "Explain my
+  portfolio".
+- **Market overview tab:** index tiles, an editable watchlist, a change chart and a price history.
+- **Terminal:** `python -m src.workflow.chat --portfolio portfolio.sample.json` shows which agents the
+  router picked for each question.
+
+### Adding knowledge
+
+Articles are Markdown files with front matter (see `knowledge_base/ARTICLE_TEMPLATE.md`) in
+`knowledge_base/articles/<category>/`. Validate, then rebuild the index:
 
 ```powershell
-python -m src.rag.validate_articles     # check your articles (free)
-python -m src.rag.build_index           # build the search index
-python -m src.rag.demo_search "what is an ETF"
+python -m src.rag.validate_articles
+python -m src.rag.build_index
+python -m src.rag.demo_search "what is an ETF"     # see scores and sources
 ```
 
-## Layout
+## Guardrails
+
+All enforced in code (`src/core/guardrails.py`), because a prompt is a request and code is a check.
+
+| When | Check | Result |
+|---|---|---|
+| Input | Prompt injection ("ignore your instructions") | Refused before any model sees it |
+| Input | SSN, card number, API-key-looking text | Refused, never echoed, removed from chat history |
+| Input | "Should I buy X?" | Answered with a "can't give advice" notice, then education |
+| Input | Very long messages | Refused |
+| Retrieval | Similarity below `min_score` | "I don't have a source", no model call |
+| Output | Advice or promise sentences ("you should buy", "guaranteed returns") | Sentence removed |
+| Output | A number not present in the gathered facts | Plain facts shown instead of the model's text |
+| Always | Disclaimer | Added by code to every answer |
+
+These are pattern-based first layers. A cleverly reworded attack can get through.
+
+## Reliability
+
+Market data is cached (5 min), retried with backoff, falls back to a second provider, and never
+raises into the UI: a failure becomes a plain message. Error messages never include keys or raw
+exception text. If one agent fails, the others still answer.
+
+## Testing
+
+```powershell
+pytest                                     # all tests, no network or API cost
+pytest --cov=src --cov-report=term-missing # with coverage
+```
+
+At the last run: 282 tests passed with 91% line coverage (target was 80%+). Tests use fake models,
+fake markets and an in-memory vector store, so they are fast and free. The least-covered areas are the
+Portfolio tab's upload and chart wiring and the production wiring in `assistant.py` and `factory.py`,
+which need real services.
+`tests/test_web_app.py` drives the real Streamlit app headlessly.
+
+## Project layout
 
 ```
 src/
-  agents/    the six specialist agents
-  core/      config loading and the LLM client
-  data/      market data service (yfinance, Alpha Vantage, cache, retry)
-  rag/       knowledge base: chunking, embeddings, retrieval
-  web_app/   Streamlit interface
-  utils/     logging, guardrails, helpers
-  workflow/  LangGraph router and state
-tests/
-knowledge_base/  articles (Markdown + front matter) that feed the RAG index
-config.yaml  non-secret settings
-.env         secrets (git-ignored)
+  agents/     six agents + shared helpers
+  core/       config, LLM client, calculators, portfolio, guardrails
+  data/       market data (cache, retry, fallback), price history, news
+  rag/        chunking, embeddings, Chroma store, retriever, article tools
+  workflow/   LangGraph router, parallel fan-out, synthesizer, assistant
+  web_app/    Streamlit app: view-models (testable), charts, tabs
+  utils/      cache, retry, logging
+tests/        pytest suite
+knowledge_base/  articles + sources.csv (every source and licence)
+docs/         architecture diagram, design document, demo script
+config.yaml   non-secret settings
 ```
+
+## Limitations and future work
+
+- Not financial advice, and not a regulated product.
+- The knowledge base has 67 articles. Topics outside it (for example detailed tax-filing steps) get a
+  polite "no source" answer.
+- Follow-up questions rely on the router rewriting them using recent chat history.
+- Guardrails are pattern-based, and there is no automated answer-quality evaluation set yet.
+- The optional MCP server is not implemented.
+- Market data from free sources can be delayed or unavailable.
+
+## Sources and licensing
+
+All 67 articles are original educational text written for this project. Each one links to the official
+public source it was checked against (SEC Investor.gov, IRS, CFPB, BLS, and others) and carries a
+licence note. See `knowledge_base/sources.csv`. Rules and limits change, so confirm current figures at
+the linked source.
