@@ -17,3 +17,7 @@ chroma_db/
 .vscode/
 .idea/
 .vs/
+
+# Streamlit agent skills (environment-specific symlinks created by `streamlit run`)
+.agents/
+.claude/
