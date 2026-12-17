@@ -218,3 +218,8 @@ def test_get_news_not_configured(monkeypatch):
     monkeypatch.delenv("TAVILY_API_KEY", raising=False)
     monkeypatch.setattr("src.data.news.build_news_client", lambda *a, **k: None)
     assert tools.get_news("markets")["error_type"] == "not_configured"
+
+
+def test_plan_goal_accepts_a_risk_appetite():
+    out = tools.plan_goal(target_amount=50000, years=10, risk_appetite="conservative", scenario_rates=[3, 5, 7])
+    assert out["ok"] and "conservative" in out["summary"] and "At 1% a year" in out["summary"]

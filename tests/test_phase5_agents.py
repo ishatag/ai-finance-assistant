@@ -85,6 +85,32 @@ def test_goal_without_rate_shows_three_labelled_scenarios():
     assert all(f"At {r}% a year" in facts for r in (3, 5, 7)) and "not predictions" in facts
 
 
+def test_goal_with_risk_appetite_uses_that_profile_and_a_lower_case():
+    facts = build_goal_facts(GoalInputs(target_amount=50_000, current_savings=5_000, years=10,
+                                        risk_appetite="Moderate"), [3, 5, 7])
+    assert "moderate" in facts and "At 5% a year" in facts and "At 3% a year" in facts  # profile + lower case
+    assert "At 7% a year" not in facts
+    assert "ups and downs" in facts and "not a prediction" in facts
+
+
+def test_goal_risk_levels_pick_different_rates():
+    conservative = build_goal_facts(GoalInputs(target_amount=10_000, years=5, risk_appetite="conservative"), [])
+    aggressive = build_goal_facts(GoalInputs(target_amount=10_000, years=5, risk_appetite="aggressive"), [])
+    assert "At 3% a year" in conservative and "At 1% a year" in conservative
+    assert "At 7% a year" in aggressive and "At 5% a year" in aggressive
+
+
+def test_goal_given_rate_wins_over_the_profile_rate():
+    facts = build_goal_facts(GoalInputs(target_amount=10_000, years=5, annual_return_pct=6,
+                                        risk_appetite="aggressive"), [])
+    assert "At 6% a year" in facts and "At 7% a year" not in facts and "aggressive" in facts
+
+
+def test_goal_unknown_risk_word_is_ignored_and_the_tip_is_shown():
+    facts = build_goal_facts(GoalInputs(target_amount=10_000, years=5, risk_appetite="yolo"), [3, 5, 7])
+    assert "Risk appetite you stated" not in facts and "conservative, moderate or aggressive" in facts
+
+
 def test_goal_projection_says_whether_the_goal_is_met():
     facts = build_goal_facts(GoalInputs(target_amount=1_000_000, monthly_contribution=100, years=5, annual_return_pct=5), [])
     assert "short of the goal by" in facts

@@ -14,7 +14,7 @@ and summarises recent news. **It provides education, not financial, tax or legal
 | Tax Education | Explains tax basics and retirement accounts | Same knowledge base, tax categories only |
 | Market Analysis | Explains a quote, or company facts (CEO and listed leaders, sector, market cap, P/E) | yfinance (Alpha Vantage as backup) |
 | Portfolio Analysis | Value, allocation, concentration warnings | Your holdings plus live prices |
-| Goal Planning | "How much per month to reach $X?" | Python calculators (no LLM maths) |
+| Goal Planning | "How much per month to reach $X?", with an optional risk appetite (conservative, moderate, aggressive) | Python calculators (no LLM maths) |
 | News Synthesizer | Summarises recent headlines with links | Tavily search |
 
 A **router** (LangGraph) reads each question and the recent chat, picks one to three agents, runs
@@ -98,7 +98,7 @@ Desktop can call them without touching this code. The app itself does not need i
 |---|---|
 | `get_quote`, `get_price_history` | live price and daily closes (cached, retried, with a backup source) |
 | `analyze_portfolio` | value, weights, gains and concentration flags for holdings you pass in |
-| `plan_goal` | compound-growth projections (monthly amount needed, future value, years to goal) |
+| `plan_goal` | compound-growth projections (monthly amount needed, future value, years to goal), optional risk appetite |
 | `search_knowledge`, `list_categories` | search the 75 articles; every passage carries its source link |
 | `get_company_profile` | sector, size, headline numbers and listed leaders (flagged as possibly out of date) |
 | `get_news` | recent headlines with links (needs `TAVILY_API_KEY`) |

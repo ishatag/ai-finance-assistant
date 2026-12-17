@@ -51,8 +51,9 @@ def build_server():
     @server.tool(name="plan_goal", description=tools.plan_goal.__doc__)
     def plan_goal(target_amount: float | None = None, current_savings: float | None = None,
                   monthly_contribution: float | None = None, years: float | None = None,
-                  annual_return_pct: float | None = None) -> dict:
-        return tools.plan_goal(target_amount, current_savings, monthly_contribution, years, annual_return_pct)
+                  annual_return_pct: float | None = None, risk_appetite: str | None = None) -> dict:
+        return tools.plan_goal(target_amount, current_savings, monthly_contribution, years, annual_return_pct,
+                               risk_appetite)
 
     @server.tool(name="search_knowledge", description=tools.search_knowledge.__doc__)
     def search_knowledge(question: str, categories: list[str] | None = None, max_results: int = 4) -> dict:

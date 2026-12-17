@@ -27,7 +27,7 @@ MAX_WATCHLIST = 8
 EXAMPLE_QUESTIONS = [
     "What is an ETF?",
     "How are capital gains taxed?",
-    "I want $50,000 in 10 years and have $5,000 saved. How much per month?",
+    "I want $50,000 in 10 years, have $5,000 saved and prefer moderate risk. How much per month?",
     "How is Apple stock doing today?",
     "Latest news about Microsoft",
     "Explain my portfolio",

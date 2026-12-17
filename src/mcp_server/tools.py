@@ -137,10 +137,12 @@ def analyze_portfolio(holdings: list[dict], quote_fn: Callable[[str], dict] | No
 
 def plan_goal(target_amount: float | None = None, current_savings: float | None = None,
               monthly_contribution: float | None = None, years: float | None = None,
-              annual_return_pct: float | None = None,
+              annual_return_pct: float | None = None, risk_appetite: str | None = None,
               scenario_rates: list[float] | None = None) -> dict:
     """Compound-growth projections. Give at least two of: target_amount, years, monthly_contribution.
-    If no annual_return_pct is given, three example rates are shown (illustrations, not predictions)."""
+    Optional risk_appetite ("conservative", "moderate" or "aggressive") picks an illustrative return plus a
+    lower case. With no annual_return_pct and no risk_appetite, three example rates are shown
+    (illustrations, not predictions)."""
     from src.agents.goal_planning import NEEDS_MORE, GoalInputs, build_goal_facts
     from src.core.calculators import CalculationError
 
@@ -151,7 +153,7 @@ def plan_goal(target_amount: float | None = None, current_savings: float | None 
             scenario_rates = load_config().get("goal_planning", {}).get("scenario_rates_pct", [3, 5, 7])
         inputs = GoalInputs(target_amount=target_amount, current_savings=current_savings,
                             monthly_contribution=monthly_contribution, years=years,
-                            annual_return_pct=annual_return_pct)
+                            annual_return_pct=annual_return_pct, risk_appetite=risk_appetite)
         facts = build_goal_facts(inputs, list(scenario_rates))
     except CalculationError as exc:
         return _fail(str(exc), "invalid_input")

@@ -132,7 +132,7 @@ def welcome() -> None:
         "Ask in plain words, or pick an example from the sidebar."
         "<ul><li>Concepts: <i>What is an ETF? How are capital gains taxed?</i></li>"
         "<li>Companies: <i>Who is the CEO of Apple? What is Microsoft's market cap?</i></li>"
-        "<li>Your money: <i>I want $50,000 in 10 years. How much should I save per month?</i></li>"
+        "<li>Your money: <i>I want $50,000 in 10 years and prefer moderate risk. How much should I save per month?</i></li>"
         "<li>Your portfolio: load it in the Portfolio tab, then ask <i>Explain my portfolio</i></li></ul></div>"
     ).replace("$", "&#36;")  # a bare $ can be mistaken for a math formula by the markdown renderer
     if not DOODLE_GIF.exists():

@@ -67,8 +67,8 @@ date). Validation rejects missing fields, short articles and duplicate sources. 
 idempotent. Retrieval can be filtered by category, which is how Tax Education limits itself to tax and
 retirement material. Each answer lists the articles it actually cited.
 
-**MCP server.** `src/mcp_server/tools.py` holds seven plain functions (quote, history, portfolio, goal
-plan, knowledge search, categories, news); `server.py` registers them for any MCP client over stdio. It
+**MCP server.** `src/mcp_server/tools.py` holds eight plain functions (quote, history, company profile,
+portfolio, goal plan, knowledge search, categories, news); `server.py` registers them for any MCP client over stdio. It
 runs on the 1.x and 2.x releases of the `mcp` package. Wrappers hide the test-only parameters from clients.
 Free-text tools use `check_input`, so a blocked question never reaches the knowledge base. Keys come from
 `.env`, never from the client config. It has no authentication, so it is for local use.
@@ -78,8 +78,12 @@ Free-text tools use `check_input`, so a blocked question never reaches the knowl
 text that could contain a key or URL.
 
 **Goal planning.** Closed-form compound growth with monthly compounding and end-of-month contributions.
-When the user gives no rate, three illustrative scenarios (3, 5, 7 percent) are shown and labelled as
-assumptions, never predictions.
+**Risk appetite:** the user can state it in plain words (conservative, moderate, aggressive). Each profile
+maps to an illustrative yearly return (3, 5 or 7 percent) and the plan also shows a lower case (2 points lower)
+so the user sees what happens if markets disappoint, with a note that higher assumed returns usually mean
+bigger ups and downs. A return the user gives always wins. With neither a rate nor a risk appetite, three
+scenarios (3, 5, 7 percent) are shown with a tip to state a risk level. All rates are labelled as assumptions,
+never predictions, and the assistant never tells the user which risk level to choose.
 
 **Portfolio.** Weights, gain/loss and concentration (effective holdings = 1 / sum of squared weights).
 Teaching thresholds: one holding over 25 percent, top three over 60 percent, fewer than five holdings.
