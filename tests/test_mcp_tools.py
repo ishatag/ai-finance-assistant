@@ -54,6 +54,20 @@ def test_get_price_history_and_failure():
     assert tools.get_price_history("AAPL", "1mo", history_fn=boom)["ok"] is False
 
 
+def test_get_company_profile_adds_caveat_and_disclaimer():
+    profile = {"ok": True, "profile": {"name": "Example Corp."}}
+    out = tools.get_company_profile("EXM", profile_fn=lambda s: profile)
+    assert out["ok"] and out["profile"]["name"] == "Example Corp." and "out of date" in out["caveat"] and out["disclaimer"]
+
+
+def test_get_company_profile_failure_paths():
+    bad = {"ok": False, "error_type": "invalid_ticker", "message": "no such company"}
+    out = tools.get_company_profile("ZZZZ", profile_fn=lambda s: bad)
+    assert out["ok"] is False and "caveat" not in out
+    out = tools.get_company_profile("EXM", profile_fn=boom)
+    assert out["ok"] is False and "secret" not in str(out)
+
+
 # --- portfolio ----------------------------------------------------------------------------------
 
 def test_analyze_portfolio_computes_in_python():

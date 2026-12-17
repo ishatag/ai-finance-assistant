@@ -35,12 +35,12 @@ Layers, top to bottom:
 |---|---|
 | Six agents | `src/agents/` (Tax Education reuses the Q&A agent with tax categories) |
 | LangGraph workflow and routing | `src/workflow/` |
-| RAG, 50-100 articles, Chroma, categories, attribution | `src/rag/`, `knowledge_base/` (67 articles, 7 categories) |
+| RAG, 50-100 articles, Chroma, categories, attribution | `src/rag/`, `knowledge_base/` (75 articles, 7 categories; includes how to read a 10-K, the three statements, P/E, market cap, who runs a company, EDGAR) |
 | Real-time data, cache, rate limits, failures | `src/data/`, `src/utils/` |
 | Streamlit multi-tab UI with charts | `src/web_app/` |
 | Guardrails and disclaimers | `src/core/guardrails.py` |
-| Tests, 80%+ coverage | `tests/`, `.coveragerc` (322 tests, 90% at last run) |
-| MCP server (optional) | `src/mcp_server/` (7 tools, 1 resource, 1 prompt; stdio) |
+| Tests, 80%+ coverage | `tests/`, `.coveragerc` (376 tests, 93% at last run) |
+| MCP server (optional) | `src/mcp_server/` (8 tools, 1 resource, 1 prompt; stdio) |
 
 ## 4. Key design decisions
 
@@ -106,12 +106,12 @@ them, and the answer links the articles.
 - Integration tests for the graph (with LangGraph) and the real Streamlit app (`AppTest`).
 - Real-service behaviour (OpenAI, Chroma, yfinance, Tavily) was checked by hand through the command-line
   checkpoints and the UI, not by automated tests.
-- Coverage is measured with `pytest --cov=src`. Last run: 322 tests, 90% line coverage. One-off command-line
-  scripts are excluded in `.coveragerc`. Lowest areas: `portfolio_tab.py` (53%), production wiring in
-  `assistant.py` (58%) and `factory.py` / `llm.py` (0%, they need real services).
+- Coverage is measured with `pytest --cov=src`. Last run: 376 tests, 93% line coverage. One-off command-line
+  scripts are excluded in `.coveragerc`. Lowest areas: production wiring in
+  `assistant.py` (57%) and `factory.py` / `llm.py` (0%, they need real services).
 
 ## 8. Known limitations
-- Knowledge base of 67 articles; coverage of tax filing and many niche topics is thin.
+- Knowledge base of 75 articles; coverage of tax filing and many niche topics is thin.
 - No automated evaluation set for answer quality or routing accuracy.
 - Guardrails are heuristic. Free market data can be delayed.
 - Portfolio data lives only in the browser session.

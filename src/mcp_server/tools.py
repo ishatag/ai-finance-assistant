@@ -64,6 +64,24 @@ def get_price_history(symbol: str, period: str = "1mo",
     return {**result, "disclaimer": DISCLAIMER}
 
 
+def get_company_profile(symbol: str, profile_fn: Callable[[str], dict] | None = None) -> dict:
+    """Company facts: sector, market cap, revenue, margin, P/E and listed leaders (live, cached, with caveats)."""
+    try:
+        if profile_fn is None:
+            from src.web_app import services
+
+            profile_fn = services.company
+        result = profile_fn(symbol)
+    except Exception:  # noqa: BLE001
+        logger.exception("get_company_profile failed")
+        return _fail(GENERIC_ERROR)
+    if result.get("ok"):
+        from src.data.company import CAVEAT
+
+        result = {**result, "caveat": CAVEAT}
+    return {**result, "disclaimer": DISCLAIMER}
+
+
 # --- portfolio ---------------------------------------------------------------------------------
 
 def analyze_portfolio(holdings: list[dict], quote_fn: Callable[[str], dict] | None = None) -> dict:
@@ -149,7 +167,7 @@ def plan_goal(target_amount: float | None = None, current_savings: float | None 
 
 def search_knowledge(question: str, categories: list[str] | None = None, max_results: int = 4,
                      knowledge_base=None) -> dict:
-    """Search the 67 finance-education articles. Returns passages with their source links."""
+    """Search the 75 finance-education articles. Returns passages with their source links."""
     check = check_input(question or "")
     if not check.allowed:
         return _fail(check.message, "blocked_by_guardrail")

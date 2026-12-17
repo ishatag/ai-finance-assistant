@@ -4,7 +4,7 @@ import logging
 
 import streamlit as st
 
-from src.web_app import session
+from src.web_app import session, style
 from src.web_app.view_models import (answer_to_view, error_view, escape_dollars, history_for_assistant,
                                      plain_text)
 
@@ -66,7 +66,7 @@ def render(assistant) -> None:
 
     with conversation:
         if not ss.messages and not prompt:
-            st.info("Ask a question below, or pick an example from the sidebar.")
+            style.welcome()
         for message in ss.messages:
             _show(message)
 

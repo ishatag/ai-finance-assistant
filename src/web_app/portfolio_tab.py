@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from src.core.portfolio import PortfolioError, load_portfolio
-from src.web_app import charts, services
+from src.web_app import charts, company_panel, services
 from src.web_app.view_models import (HOLDING_COLUMNS, build_dashboard, holdings_from_rows, holdings_from_upload,
                                      holdings_to_rows)
 
@@ -42,7 +42,16 @@ def _show_dashboard(dash) -> None:
         else:
             st.info("Add the price you paid per share (cost basis) to see gains and losses.")
 
-    st.dataframe(dash.table, hide_index=True)
+    st.dataframe(dash.table, hide_index=True, column_config={
+        "Shares": st.column_config.NumberColumn(format="%g"),
+        "Price": st.column_config.NumberColumn(format="dollar"),
+        "Value": st.column_config.NumberColumn(format="dollar"),
+        "Weight %": st.column_config.NumberColumn(format="%.1f%%"),
+        "Gain/loss $": st.column_config.NumberColumn(format="dollar"),
+        "Gain/loss %": st.column_config.NumberColumn(format="%.1f%%"),
+    })
+
+    st.caption("A blank (None) gain/loss means no cost basis was entered for that holding.")
 
     for flag in dash.flags:
         st.warning(flag)
@@ -101,3 +110,4 @@ def render(assistant) -> None:
         st.error(ss.dashboard_error)
     if ss.dashboard is not None:
         _show_dashboard(ss.dashboard)
+        company_panel.render([row["Symbol"] for row in ss.dashboard.table], "portfolio_company")

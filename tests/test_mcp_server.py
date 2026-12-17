@@ -31,7 +31,7 @@ def payload(result):
 def test_all_tools_are_registered():
     listing = run(build_server().list_tools())
     assert set(names(listing)) == {"get_quote", "get_price_history", "analyze_portfolio", "plan_goal",
-                                   "search_knowledge", "list_categories", "get_news"}
+                                   "search_knowledge", "list_categories", "get_news", "get_company_profile"}
 
 
 def test_tool_schemas_hide_the_test_only_parameters():

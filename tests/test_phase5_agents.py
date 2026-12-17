@@ -334,3 +334,66 @@ def test_build_agents_overrides_placeholders_with_extra():
                                                                   "sources": [], "grounded": True, "status": "ok"}})
     assert agents["goal_planning"]("q")["text"] == "real"
     assert agents["news_synthesizer"]("q")["status"] == "not_built"
+
+
+# ---------------- market analysis: company profiles ----------------
+
+PROFILE = {"ok": True, "profile": {
+    "symbol": "AAPL", "name": "Example Corp.", "quote_type": "EQUITY", "sector": "Technology", "industry": "Software",
+    "market_cap": 3.45e12, "market_cap_text": "$3.45 trillion", "size_group": "Mega-cap", "revenue": 4.1e11,
+    "revenue_text": "$410.00 billion", "profit_margin_pct": 24.6, "trailing_pe": 31.2, "forward_pe": None,
+    "week52_low": None, "week52_high": None, "currency": "USD", "employees": 1500, "website": None,
+    "executives": [{"name": "Jane Doe", "title": "Chief Executive Officer"}],
+    "source": "yfinance", "as_of": "2026-12-16T10:00:00+00:00"}}
+
+
+class FakeProfiles:
+    def __init__(self, result=PROFILE):
+        self.result, self.calls = result, []
+
+    def __call__(self, symbol):
+        self.calls.append(symbol)
+        return self.result
+
+
+def profile_agent(profiles, llm=None):
+    llm = llm or FakeLLM()
+    return MarketAnalysisAgent(FixedExtractor(["AAPL"]), llm, FakeQuotes({"AAPL": quote("AAPL")}), profiles), llm
+
+
+@pytest.mark.parametrize("question", ["Who is the CEO of Apple?", "What is Apple's market cap?", "apple p/e ratio",
+                                      "Tell me about the company's leadership", "Apple revenue and profit margin"])
+def test_company_questions_add_profile_facts_and_a_source(question):
+    profiles = FakeProfiles()
+    agent, llm = profile_agent(profiles)
+    result = agent.answer(question)
+    facts = system_text(llm)
+    assert profiles.calls == ["AAPL"]
+    assert "Jane Doe (Chief Executive Officer)" in facts and "$3.45 trillion (Mega-cap)" in facts
+    assert "may be out of date" in facts
+    assert any(s["category"] == "company_profile" for s in result.sources) and result.grounded
+
+
+def test_price_questions_do_not_fetch_a_profile():
+    profiles = FakeProfiles()
+    agent, _ = profile_agent(profiles)
+    agent.answer("How is Apple stock doing today?")
+    assert profiles.calls == []
+
+
+def test_profile_failure_still_answers_with_the_quote():
+    agent, llm = profile_agent(FakeProfiles({"ok": False, "error_type": "data_unavailable", "message": "profile down"}))
+    result = agent.answer("Who is the CEO of Apple?")
+    assert "profile down" in system_text(llm) and "AAPL" in system_text(llm) and result.grounded
+
+
+def test_profile_only_answer_when_the_quote_fails():
+    llm = FakeLLM()
+    agent = MarketAnalysisAgent(FixedExtractor(["AAPL"]), llm, FakeQuotes({}), FakeProfiles())
+    result = agent.answer("Who is the CEO of Apple?")
+    assert "Jane Doe" in system_text(llm) and result.grounded
+
+
+def test_profile_words_are_ignored_when_no_profile_function_is_wired():
+    agent = MarketAnalysisAgent(FixedExtractor(["AAPL"]), FakeLLM(), FakeQuotes({"AAPL": quote("AAPL")}))
+    assert agent.answer("Who is the CEO of Apple?").grounded

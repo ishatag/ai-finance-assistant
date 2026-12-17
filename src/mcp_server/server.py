@@ -20,7 +20,7 @@ except ImportError:  # mcp 1.x
 
 SERVER_NAME = "ai-finance-assistant"
 INSTRUCTIONS = (
-    "Finance EDUCATION tools: live quotes and price history, portfolio analysis, savings-goal projections, "
+    "Finance EDUCATION tools: live quotes and price history, company profiles, portfolio analysis, savings-goal projections, "
     "a searchable library of finance articles with source links, and recent news. Numbers come from code; "
     "explanations should cite the returned sources. This is education, not financial advice: never tell the "
     "user what to buy, sell or hold."
@@ -39,6 +39,10 @@ def build_server():
     @server.tool(name="get_price_history", description=tools.get_price_history.__doc__)
     def get_price_history(symbol: str, period: str = "1mo") -> dict:
         return tools.get_price_history(symbol, period)
+
+    @server.tool(name="get_company_profile", description=tools.get_company_profile.__doc__)
+    def get_company_profile(symbol: str) -> dict:
+        return tools.get_company_profile(symbol)
 
     @server.tool(name="analyze_portfolio", description=tools.analyze_portfolio.__doc__)
     def analyze_portfolio(holdings: list[dict]) -> dict:

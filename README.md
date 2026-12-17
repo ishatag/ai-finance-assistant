@@ -10,9 +10,9 @@ and summarises recent news. **It provides education, not financial, tax or legal
 
 | Agent | What it is for | Where the facts come from |
 |---|---|---|
-| Finance Q&A | Explains investing concepts | RAG over 67 original, source-linked articles (Chroma) |
+| Finance Q&A | Explains investing concepts | RAG over 75 original, source-linked articles (Chroma) |
 | Tax Education | Explains tax basics and retirement accounts | Same knowledge base, tax categories only |
-| Market Analysis | Explains a stock or index quote | yfinance (Alpha Vantage as backup) |
+| Market Analysis | Explains a quote, or company facts (CEO and listed leaders, sector, market cap, P/E) | yfinance (Alpha Vantage as backup) |
 | Portfolio Analysis | Value, allocation, concentration warnings | Your holdings plus live prices |
 | Goal Planning | "How much per month to reach $X?" | Python calculators (no LLM maths) |
 | News Synthesizer | Summarises recent headlines with links | Tavily search |
@@ -79,8 +79,13 @@ are present (never their values).
 - **Portfolio tab:** type holdings, upload a CSV/JSON (`portfolio.sample.json` shows the format) or
   click *Load sample portfolio*, then *Analyze*. You get totals, allocation and gain/loss charts and
   teaching flags such as "one holding is over 25% of the portfolio". Then ask in Chat: "Explain my
-  portfolio".
-- **Market overview tab:** index tiles, an editable watchlist, a change chart and a price history.
+  portfolio". A *Company profile* panel below shows sector, size, P/E and the leaders Yahoo Finance lists
+  for any holding (with a reminder to confirm on the company's investor-relations page or SEC filings).
+- **Market overview tab:** index tiles, an editable watchlist, a change chart, a price history and the same company profile panel.
+  In Chat you can also ask "Who is the CEO of Apple?".
+- **Glossary tab:** 42 short plain-English definitions (basics, markets, risk, retirement and taxes, planning, and a
+  marked-as-informal slang section such as FOMO). Searchable, no AI calls; a button on each term asks the Chat tab
+  for the longer, sourced answer.
 - **Terminal:** `python -m src.workflow.chat --portfolio portfolio.sample.json` shows which agents the
   router picked for each question.
 
@@ -94,7 +99,8 @@ Desktop can call them without touching this code. The app itself does not need i
 | `get_quote`, `get_price_history` | live price and daily closes (cached, retried, with a backup source) |
 | `analyze_portfolio` | value, weights, gains and concentration flags for holdings you pass in |
 | `plan_goal` | compound-growth projections (monthly amount needed, future value, years to goal) |
-| `search_knowledge`, `list_categories` | search the 67 articles; every passage carries its source link |
+| `search_knowledge`, `list_categories` | search the 75 articles; every passage carries its source link |
+| `get_company_profile` | sector, size, headline numbers and listed leaders (flagged as possibly out of date) |
 | `get_news` | recent headlines with links (needs `TAVILY_API_KEY`) |
 
 It also offers a `finance://disclaimer` resource and an `explain_to_beginner` prompt. Every tool reuses the
@@ -159,7 +165,7 @@ pytest                                     # all tests, no network or API cost
 pytest --cov=src --cov-report=term-missing # with coverage
 ```
 
-At the last run: 322 tests passed with 90% line coverage (target was 80%+). Tests use fake models,
+At the last run: 376 tests passed with 93% line coverage (target was 80%+). Tests use fake models,
 fake markets and an in-memory vector store, so they are fast and free. The least-covered areas are the
 Portfolio tab's upload and chart wiring and the production wiring in `assistant.py` and `factory.py`,
 which need real services.
@@ -174,11 +180,11 @@ src/
   data/       market data (cache, retry, fallback), price history, news
   rag/        chunking, embeddings, Chroma store, retriever, article tools
   workflow/   LangGraph router, parallel fan-out, synthesizer, assistant
-  web_app/    Streamlit app: view-models (testable), charts, tabs
+  web_app/    Streamlit app: view-models (testable), charts, tabs, theme (style.py, .streamlit/config.toml)
   mcp_server/ optional MCP server: the tools above, offered to other AI apps
   utils/      cache, retry, logging
 tests/        pytest suite
-knowledge_base/  articles + sources.csv (every source and licence)
+knowledge_base/  articles (each with its source link and licence note in the front matter)
 docs/         architecture diagram, design document, demo script
 config.yaml   non-secret settings
 ```
@@ -186,7 +192,7 @@ config.yaml   non-secret settings
 ## Limitations and future work
 
 - Not financial advice, and not a regulated product.
-- The knowledge base has 67 articles. Topics outside it (for example detailed tax-filing steps) get a
+- The knowledge base has 75 articles. Topics outside it (for example detailed tax-filing steps) get a
   polite "no source" answer.
 - Follow-up questions rely on the router rewriting them using recent chat history.
 - Guardrails are pattern-based, and there is no automated answer-quality evaluation set yet.
@@ -195,7 +201,7 @@ config.yaml   non-secret settings
 
 ## Sources and licensing
 
-All 67 articles are original educational text written for this project. Each one links to the official
+All 75 articles are original educational text written for this project. Each one links to the official
 public source it was checked against (SEC Investor.gov, IRS, CFPB, BLS, and others) and carries a
 licence note. See `knowledge_base/sources.csv`. Rules and limits change, so confirm current figures at
 the linked source.

@@ -3,7 +3,7 @@
 import streamlit as st
 
 from src.data.history import VALID_PERIODS
-from src.web_app import charts, services
+from src.web_app import charts, company_panel, services
 from src.web_app.view_models import (DEFAULT_WATCHLIST, INDEXES, build_market_rows, change_series, market_table,
                                      parse_watchlist)
 
@@ -42,7 +42,11 @@ def render() -> None:
     st.subheader("Watchlist")
     watch_rows = rows[len(INDEXES):]
     if watch_rows:
-        st.dataframe(market_table(watch_rows), hide_index=True)
+        st.dataframe(market_table(watch_rows), hide_index=True, column_config={
+            "Price": st.column_config.NumberColumn(format="dollar"),
+            "Change": st.column_config.NumberColumn(format="%+.2f"),
+            "Change %": st.column_config.NumberColumn(format="%+.2f%%"),
+        })
     else:
         st.info("Type at least one ticker above.")
 
@@ -63,3 +67,5 @@ def render() -> None:
         st.plotly_chart(charts.price_line(symbol, result["points"]))
     else:
         st.info(result["message"])
+
+    company_panel.render([r["symbol"] for r in rows[len(INDEXES):] if r["ok"]], "market_company")

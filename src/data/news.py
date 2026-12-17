@@ -10,6 +10,7 @@ while (default 15 minutes) instead of being paid for again.
 
 import logging
 import os
+import re
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
@@ -47,6 +48,12 @@ def _time_range(days: int) -> str:
     return "day" if days <= 1 else "week" if days <= 7 else "month" if days <= 31 else "year"
 
 
+def clean_title(text: str) -> str:
+    """Remove stray web-page markup (such as HTML comments) that some sites leave in their titles."""
+    text = re.sub(r"<!--.*?-->", "", text or "")
+    return re.sub(r"\s+", " ", text).strip()
+
+
 def parse_results(payload: dict, max_results: int) -> list[NewsItem]:
     """Interpret Tavily's JSON (a pure function, easy to test). Skips entries without a URL."""
     items = []
@@ -55,7 +62,7 @@ def parse_results(payload: dict, max_results: int) -> list[NewsItem]:
         if not url:
             continue
         items.append(NewsItem(
-            title=str(raw.get("title") or "Untitled").strip(),
+            title=clean_title(str(raw.get("title") or "")) or "Untitled",
             url=url,
             snippet=str(raw.get("content") or "").strip(),
             published=str(raw.get("published_date") or "").strip(),

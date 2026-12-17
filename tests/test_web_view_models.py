@@ -175,3 +175,47 @@ def test_pandas_missing_marker_is_treated_as_blank():
     rows = [{"symbol": "AAPL", "shares": 1, "cost_basis_per_share": NAType()},
             {"symbol": NAType(), "shares": NAType(), "cost_basis_per_share": NAType()}]
     assert holdings_from_rows(rows) == [Holding("AAPL", 1.0, None)]
+
+
+# ---------------- company profile view ----------------
+
+def _profile_result(**overrides):
+    profile = {"symbol": "EXM", "name": "Example Corp.", "quote_type": "EQUITY", "sector": "Technology",
+               "industry": "Software", "website": "https://example.com", "employees": 1500, "market_cap": 3.45e12,
+               "market_cap_text": "$3.45 trillion", "size_group": "Mega-cap", "trailing_pe": 31.2, "forward_pe": None,
+               "revenue": 4.1e11, "revenue_text": "$410.00 billion", "profit_margin_pct": 24.6, "week52_low": 150.5,
+               "week52_high": 260.25, "currency": "USD", "source": "yfinance", "as_of": "2026-12-16T10:00:00+00:00",
+               "executives": [{"name": "Jane Doe", "title": "Chief Executive Officer"}]}
+    profile.update(overrides)
+    return {"ok": True, "profile": profile}
+
+
+def test_profile_view_formats_metrics_and_leaders():
+    from src.web_app.view_models import profile_view
+
+    view = profile_view(_profile_result())
+    metrics = dict(view["metrics"])
+    assert view["title"] == "Example Corp. (EXM)" and view["subtitle"] == "Technology | Software"
+    assert metrics["Market cap"] == "$3.45 trillion" and metrics["Profit margin"] == "24.6%"
+    assert metrics["P/E (trailing)"] == "31.2" and metrics["P/E (forward)"] == "n/a"
+    assert metrics["52-week range"] == "150.50 to 260.25" and metrics["Employees"] == "1,500"
+    assert view["executives"] == [{"Name": "Jane Doe", "Title": "Chief Executive Officer"}]
+    assert view["website"] == "https://example.com" and "2026-12-16" in view["caption"] and "out of date" in view["caption"]
+
+
+def test_profile_view_handles_a_fund_with_little_data_and_unsafe_websites():
+    from src.web_app.view_models import profile_view
+
+    sparse = _profile_result(sector=None, industry=None, quote_type="ETF", market_cap=None, size_group=None, revenue=None,
+                             profit_margin_pct=None, trailing_pe=None, week52_low=None, week52_high=None, employees=None,
+                             executives=[], website="javascript:alert(1)")
+    view = profile_view(sparse)
+    assert view["subtitle"] == "ETF" and view["executives"] == [] and view["website"] is None
+    assert all(value == "n/a" for label, value in view["metrics"])
+
+
+def test_profile_view_passes_errors_through():
+    from src.web_app.view_models import profile_view
+
+    assert profile_view({"ok": False, "message": "company down"}) == {"ok": False, "message": "company down"}
+    assert profile_view({"ok": False})["message"]

@@ -1,7 +1,7 @@
 import pytest
 import requests
 
-from src.data.news import NewsUnavailable, TavilyNewsClient, parse_results
+from src.data.news import NewsUnavailable, TavilyNewsClient, clean_title, parse_results
 
 PAYLOAD = {"results": [
     {"title": "Apple earnings", "url": "https://www.example.com/a", "content": "Apple reported...", "published_date": "2026-12-01"},
@@ -90,3 +90,9 @@ def test_unreadable_reply_and_empty_query():
         client(FakePost(FakeResponse(200, bad_json=True))).search("x")
     with pytest.raises(NewsUnavailable):
         client(FakePost()).search("   ")
+
+
+def test_clean_title_removes_stray_html_comments():
+    assert clean_title("Outages Put Cybersecurity Back in the Spotlight<!-- --> - Barron's") == \
+        "Outages Put Cybersecurity Back in the Spotlight - Barron's"
+    assert parse_results({"results": [{"title": "<!-- -->", "url": "https://x.test"}]}, 5)[0].title == "Untitled"

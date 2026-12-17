@@ -226,6 +226,43 @@ def change_series(rows: list[dict]) -> list[tuple[str, float]]:
     return [(r["symbol"], r["change_pct"]) for r in rows if r["ok"] and r["change_pct"] is not None]
 
 
+# ---------------------------------------------------------------- company profile
+
+def _na(value, template: str = "{}") -> str:
+    return "n/a" if value is None else template.format(value)
+
+
+def profile_view(result: dict) -> dict:
+    """Shape a safe_get_company_profile() result for the screen. No Streamlit here, so it is easy to test."""
+    from src.data.company import CAVEAT
+
+    if not result.get("ok"):
+        return {"ok": False, "message": result.get("message") or "Company information is unavailable."}
+    p = result["profile"]
+    website = p.get("website") or ""
+    low, high = p.get("week52_low"), p.get("week52_high")
+    metrics = [
+        ("Market cap", p["market_cap_text"] if p.get("market_cap") is not None else "n/a"),
+        ("Size group", _na(p.get("size_group"))),
+        ("Revenue (12 months)", p["revenue_text"] if p.get("revenue") is not None else "n/a"),
+        ("Profit margin", _na(p.get("profit_margin_pct"), "{:.1f}%")),
+        ("P/E (trailing)", _na(p.get("trailing_pe"), "{:.1f}")),
+        ("P/E (forward)", _na(p.get("forward_pe"), "{:.1f}")),
+        ("52-week range", "n/a" if low is None or high is None else f"{low:,.2f} to {high:,.2f}"),
+        ("Employees", _na(p.get("employees"), "{:,}")),
+    ]
+    subtitle = " | ".join(x for x in (p.get("sector"), p.get("industry")) if x) or (p.get("quote_type") or "")
+    return {
+        "ok": True,
+        "title": f"{p['name']} ({p['symbol']})",
+        "subtitle": subtitle,
+        "metrics": metrics,
+        "executives": [{"Name": e["name"], "Title": e["title"]} for e in p.get("executives", [])],
+        "website": website if website.lower().startswith(("http://", "https://")) else None,
+        "caption": f"Source: {p['source']}, as of {p['as_of'][:10]}. " + CAVEAT,
+    }
+
+
 # ---------------------------------------------------------------- sidebar
 
 def setup_status(env: dict | None = None) -> list[dict]:

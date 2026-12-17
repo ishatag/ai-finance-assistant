@@ -50,6 +50,7 @@ def build_production_agents(llm, knowledge_base, portfolio_store: PortfolioStore
     from src.agents.news_synthesizer import NewsSynthesizerAgent
     from src.agents.portfolio_analysis import PortfolioAnalysisAgent
     from src.core.config import load_config
+    from src.data.company import safe_get_company_profile
     from src.data.market_data import safe_get_quote
     from src.data.news import build_news_client
 
@@ -58,7 +59,7 @@ def build_production_agents(llm, knowledge_base, portfolio_store: PortfolioStore
         "goal_planning": make_agent_fn("goal_planning", GoalPlanningAgent(
             LLMGoalExtractor(llm), llm, config.get("goal_planning", {}).get("scenario_rates_pct"))),
         "market_analysis": make_agent_fn("market_analysis", MarketAnalysisAgent(
-            LLMTickerExtractor(llm), llm, safe_get_quote)),
+            LLMTickerExtractor(llm), llm, safe_get_quote, safe_get_company_profile)),
         "portfolio_analysis": make_agent_fn("portfolio_analysis", PortfolioAnalysisAgent(
             portfolio_store, llm, safe_get_quote)),
         "news_synthesizer": make_agent_fn("news_synthesizer", NewsSynthesizerAgent(

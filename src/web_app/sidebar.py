@@ -7,9 +7,8 @@ from src.web_app.view_models import EXAMPLE_QUESTIONS, setup_status
 
 def render() -> None:
     with st.sidebar:
-        st.header("AI Finance Assistant")
-        st.write("Learn about investing, taxes, markets and planning. "
-                 "Answers come from a reviewed knowledge base, live data tools and recent news, with sources shown.")
+        st.subheader("About")
+        st.write("Answers come from a reviewed knowledge base, live data tools and recent news, with sources shown.")
         st.caption("Education only. Not financial, tax or legal advice.")
 
         st.subheader("Try asking")

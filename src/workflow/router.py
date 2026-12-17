@@ -21,7 +21,8 @@ Agents:
 - finance_qa: general investing and personal-finance concepts and definitions (what is an ETF, what is diversification)
 - tax_education: tax questions: concepts (capital gains, deductions, tax-advantaged accounts, how dividends are taxed) and filing basics
 - portfolio_analysis: the user's own holdings: allocation, diversification, performance
-- market_analysis: current prices, quotes and trends for specific stocks, funds or indexes
+- market_analysis: current prices, quotes and trends for specific stocks, funds or indexes, and company facts such as the CEO or
+  leaders, sector, market cap, P/E ratio and revenue (these come from live data)
 - goal_planning: savings goals, retirement targets, how much to save, growth projections
 - news_synthesizer: recent news and headlines about companies or markets
 
