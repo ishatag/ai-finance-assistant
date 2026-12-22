@@ -21,3 +21,8 @@ chroma_db/
 # Streamlit agent skills (environment-specific symlinks created by `streamlit run`)
 .agents/
 .claude/
+
+# Demo video recordings (too large for git; the video is on YouTube)
+*.mp4
+*.mov
+*.mkv

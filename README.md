@@ -4,6 +4,8 @@ A multi-agent assistant that teaches personal-finance concepts. It answers from 
 source-attributed knowledge base, pulls live market data, analyses a portfolio, plans savings goals
 and summarises recent news. **It provides education, not financial, tax or legal advice.**
 
+**Demo video (about 6 minutes):** [Watch it on YouTube](https://youtu.be/nTdja4NxWkU)
+
 ![Architecture](docs/architecture.png)
 
 ## What it does
